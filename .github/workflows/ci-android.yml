@@ -57,12 +57,20 @@ jobs:
           set -o pipefail
           ./gradlew :composeApp:testAndroidHostTest -Pnuvio.android.distribution=full -Pnuvio.ios.distribution=appstore --stacktrace 2>&1 | tee test-output.log || {
             echo "### testAndroidHostTest failed" >> "$GITHUB_STEP_SUMMARY"
+            python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          for path in sorted(glob.glob("composeApp/build/test-results/**/*.xml", recursive=True)):
+              root = ET.parse(path).getroot()
+              for tc in root.iter("testcase"):
+                  for tag in ("failure", "error"):
+                      el = tc.find(tag)
+                      if el is not None:
+                          msg = (el.attrib.get("message") or el.text or "").splitlines()[0][:240]
+                          print(f"::error::{tc.attrib.get('classname')}.{tc.attrib.get('name')}: {msg}")
+          PY
             echo '```' >> "$GITHUB_STEP_SUMMARY"
             tail -n 120 test-output.log >> "$GITHUB_STEP_SUMMARY"
             echo '```' >> "$GITHUB_STEP_SUMMARY"
-            grep -E "FAILED|Exception|Error:" test-output.log | tail -n 20 | while IFS= read -r line; do
-              echo "::error::$line"
-            done
             exit 1
           }
 
