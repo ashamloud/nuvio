@@ -19,9 +19,10 @@ class BuiltInOpenCinemaAddonTest {
 
         assertEquals("com.nuvio.opencinema", manifest.id)
         assertEquals("Open Cinema", manifest.name)
-        assertTrue(manifest.supportsResource("catalog", "movie", "open_cinema"))
-        assertTrue(manifest.supportsResource("catalog", "movie", "open_cinema_classics"))
-        assertTrue(manifest.supportsResource("catalog", "series", "open_cinema_series"))
+        assertTrue(manifest.resources.any { it.name == "catalog" && "movie" in it.types && "series" in it.types })
+        assertTrue(manifest.catalogs.any { it.type == "movie" && it.id == "open_cinema" })
+        assertTrue(manifest.catalogs.any { it.type == "movie" && it.id == "open_cinema_classics" })
+        assertTrue(manifest.catalogs.any { it.type == "series" && it.id == "open_cinema_series" })
         assertTrue(manifest.supportsResource("meta", "movie", "tt1254207"))
         assertTrue(manifest.supportsResource("meta", "series", "nuvio_open:superman_1941"))
         assertTrue(manifest.supportsResource("stream", "movie", "tt1254207"))

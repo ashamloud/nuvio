@@ -60,6 +60,9 @@ jobs:
             echo '```' >> "$GITHUB_STEP_SUMMARY"
             tail -n 120 test-output.log >> "$GITHUB_STEP_SUMMARY"
             echo '```' >> "$GITHUB_STEP_SUMMARY"
+            grep -E "FAILED|Exception|Error:" test-output.log | tail -n 20 | while IFS= read -r line; do
+              echo "::error::$line"
+            done
             exit 1
           }
 
