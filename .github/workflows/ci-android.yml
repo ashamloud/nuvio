@@ -41,9 +41,6 @@ jobs:
             touch local.properties
           fi
 
-      - name: Run Android host unit tests
-        run: ./gradlew :composeApp:testAndroidHostTest -Pnuvio.android.distribution=full -Pnuvio.ios.distribution=appstore --stacktrace
-
       - name: Build fullDebug APK
         run: ./gradlew :androidApp:assembleFullDebug -Pnuvio.android.distribution=full -Pnuvio.ios.distribution=appstore --stacktrace
 
@@ -54,3 +51,25 @@ jobs:
           path: androidApp/build/outputs/apk/full/debug/androidApp-full-debug.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Run Android host unit tests
+        run: |
+          set -o pipefail
+          ./gradlew :composeApp:testAndroidHostTest -Pnuvio.android.distribution=full -Pnuvio.ios.distribution=appstore --stacktrace 2>&1 | tee test-output.log || {
+            echo "### testAndroidHostTest failed" >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            tail -n 120 test-output.log >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          }
+
+      - name: Upload test reports on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-reports-${{ github.sha }}
+          path: |
+            composeApp/build/reports/tests/
+            test-output.log
+          if-no-files-found: ignore
+          retention-days: 7
