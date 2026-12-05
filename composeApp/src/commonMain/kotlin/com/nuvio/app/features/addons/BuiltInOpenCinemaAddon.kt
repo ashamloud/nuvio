@@ -251,11 +251,11 @@ internal object BuiltInOpenCinemaAddon {
         val path = trimmed.substring(SCHEME_PREFIX.length).substringBefore("?")
         return when {
             path == "/manifest.json" || path.isEmpty() -> manifestJson()
-            path.startsWith("/catalog/movie/$MOVIE_OPEN_CATALOG_ID") ->
-                movieCatalogJson(MOVIE_OPEN_CATALOG_ID, path)
-            path.startsWith("/catalog/movie/$MOVIE_CLASSICS_CATALOG_ID") ->
+            matchesCatalogPath(path, "movie", MOVIE_CLASSICS_CATALOG_ID) ->
                 movieCatalogJson(MOVIE_CLASSICS_CATALOG_ID, path)
-            path.startsWith("/catalog/series/$SERIES_CATALOG_ID") ->
+            matchesCatalogPath(path, "movie", MOVIE_OPEN_CATALOG_ID) ->
+                movieCatalogJson(MOVIE_OPEN_CATALOG_ID, path)
+            matchesCatalogPath(path, "series", SERIES_CATALOG_ID) ->
                 seriesCatalogJson(path)
             path.startsWith("/meta/movie/") -> movieMetaJson(path)
             path.startsWith("/meta/series/") -> seriesMetaJson(path)
@@ -263,6 +263,11 @@ internal object BuiltInOpenCinemaAddon {
             path.startsWith("/stream/series/") -> seriesStreamJson(path)
             else -> error("Unsupported built-in add-on route: $url")
         }
+    }
+
+    private fun matchesCatalogPath(path: String, type: String, catalogId: String): Boolean {
+        val base = "/catalog/$type/$catalogId"
+        return path == "$base.json" || path.startsWith("$base/")
     }
 
     private fun manifestJson(): String = buildJsonObject {
